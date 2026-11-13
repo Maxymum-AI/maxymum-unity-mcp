@@ -118,4 +118,8 @@ the package version, the Unity version and your MCP client.
 
 ## Licence
 
-TBD.
+Maxymum Unity MCP is licensed under the Functional Source License 1.1, MIT Future License
+(FSL-1.1-MIT), copyright 2026 MAXYMUM B.V. You may use, change and share it for any purpose
+except offering it to others in a commercial product or service that competes with it. Three
+years after we release a version, that version is also available under the MIT license.
+[LICENSE.md](LICENSE.md) holds the full terms.
