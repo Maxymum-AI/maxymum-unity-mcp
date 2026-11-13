@@ -1,0 +1,121 @@
+# Maxymum Unity MCP
+
+An MCP server that runs inside the Unity Editor. Claude Code, VS Code with GitHub Copilot,
+Codex and other MCP clients use it to work in your open project. It has about 600 tools for
+scenes, GameObjects, assets, prefabs, scripts, tests, builds and more.
+
+It is a plain Unity package, with no Node, Python or separate process to run. The server
+starts with the editor and writes its address into your project's client config files. By
+default it asks you before a client changes files or settings.
+
+MAXYMUM maintains this package. It is not affiliated with Unity Technologies and is separate
+from Unity's own MCP server.
+
+## Requirements
+
+- Unity 6000.0 or newer
+- Git 2.14.0 or newer, on your `PATH`
+- An MCP client that connects over Streamable HTTP
+
+## Quick start
+
+1. In Unity, open **Window > Package Manager**. Click **+**, choose
+   **Install package from git URL** and paste:
+
+   ```text
+   https://github.com/Maxymum-AI/maxymum-unity-mcp.git?path=/com.maxymum.mcp#v0.13.0
+   ```
+
+   The Console prints `[Maxymum MCP] Server listening on port 3100` once the server is up.
+
+2. Start Claude Code in the project folder, the one that holds `Assets/`. Approve the
+   `maxymum-unity` server when it asks.
+
+   ```bash
+   cd path/to/your-unity-project
+   claude
+   ```
+
+3. Ask for something:
+
+   ```text
+   List the GameObjects in the open scene, then create a folder named Generated under Assets.
+   ```
+
+   The read runs straight away. Before the folder is created, the server asks you to approve.
+
+## Other clients
+
+The server writes its address into `.mcp.json`, `.vscode/mcp.json` and `.codex/config.toml`
+at the project root. Start your client from the project folder while Unity is open.
+
+- **VS Code with GitHub Copilot:** open the project folder and trust the workspace. VS Code
+  sends at most 128 tools per request, so turn off the ones you don't need under
+  **Chat: Open Customizations** › **Tools**.
+- **Codex:** trust the project. Codex reads `.codex/config.toml` only in trusted projects.
+- **Anything else:** copy the `url` from `.mcp.json`. Writes need a client that supports MCP
+  elicitation.
+
+Keep these files out of version control, since the port can differ per machine:
+
+```gitignore
+.mcp.json
+.vscode/mcp.json
+.codex/config.toml
+```
+
+## Approval
+
+Before a client's write runs, the server shows an approval prompt in your client. If you
+decline or don't answer within 10 minutes, nothing changes. Reads run without asking, and so
+do edits a single undo reverts, such as destroying a GameObject.
+
+Claude Code in a terminal, Codex CLI and VS Code Copilot chat can show the prompt. The Claude
+Code VS Code extension, `claude -p`, `codex exec` and Copilot in Autopilot cannot, so the
+server refuses their writes.
+
+## Checkpoints
+
+The server keeps Git snapshots of `Assets/`, `ProjectSettings/` and `Packages/` outside your
+project. Ask your client to run `checkpoint_create` once before your first change. After that
+the server takes checkpoints by itself, when a session starts and before the first write
+after a pause. Each one saves your open scenes first.
+
+`checkpoint_restore` discards every change since the checkpoint, yours included. It saves the
+current state as a checkpoint first, so you can undo the restore.
+
+## Security
+
+The server listens on `127.0.0.1` without a token, so any program on your machine can connect.
+`script_evaluate` runs C# inside the editor with no sandbox. Use the package only on a machine
+you trust, and keep approval on.
+
+The package sends no telemetry. The asset search tools send your search text to GitHub and
+Sketchfab.
+
+## Add your own tools
+
+Put `[McpTool]` on a static method in an `Editor` folder. After the next domain reload the
+server serves it as `greet_hello`. Reconnect your client to see it.
+
+```csharp
+using Maxymum.Mcp;
+
+[McpToolGroup("Greet")]
+internal static class GreetTools
+{
+    [McpTool("Say hello to someone by name.")]
+    public static string Hello(string name) => $"Hello, {name}!";
+}
+```
+
+Add `RequiresApproval = true` to a tool that changes the project.
+
+## Bugs and contributing
+
+Open an issue at <https://github.com/Maxymum-AI/maxymum-unity-mcp/issues/new/choose>. Give
+the package version, the Unity version and your MCP client.
+
+## Licence
+
+TBD.
