@@ -1,0 +1,16 @@
+{
+  "name": "com.maxymum.mcp.Relay",
+  "rootNamespace": "Maxymum.Mcp.Relay",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a new tool or a change to an existing one.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you are trying to do
+      description: The task in Unity, and what stops you doing it with the current tools.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: The tool or change you have in mind, if you have one.

@@ -1,0 +1,68 @@
+# EditorConfig for com.maxymum.mcp — https://editorconfig.org
+#
+# Two jobs in one file:
+#   1. Formatting every editor honours (indent, charset, line endings, trailing space).
+#   2. Roslyn analyzer severities, which Unity's compile and `dotnet build` both read.
+#
+# Placed at the REPO root rather than inside com.maxymum.mcp/ so it covers the package
+# without shipping in a registry/tarball install. Unity ignores dot-files, so no .meta
+# is generated for it either way.
+#
+# Note: the IDExxxx code-style rules below only fail a BUILD when the project sets
+# <EnforceCodeStyleInBuild>. Unity does not, so treat those as IDE guidance; the
+# dotnet_diagnostic CA* severities do apply to compilation.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml,json}]
+indent_size = 2
+
+[*.md]
+# Two trailing spaces is a hard line break in Markdown.
+trim_trailing_whitespace = false
+
+[*.{meta,asset,asmdef}]
+# Unity-generated. Left alone deliberately: reformatting them produces churn with no
+# benefit and Unity rewrites them on its own schedule.
+trim_trailing_whitespace = false
+insert_final_newline = false
+
+[*.cs]
+indent_size = 4
+
+# ── Correctness analyzers worth failing on ────────────────────────────────────
+# Chosen narrowly. Each one catches a bug class that matters in this codebase.
+
+# CancellationToken not forwarded to a call that accepts one. The tool layer threads
+# tokens through several layers; a dropped one is why a cancelled call keeps running.
+dotnet_diagnostic.CA2016.severity = warning
+
+# Blocking call inside an async method (.Result / .Wait()). Tool bodies run on the Unity
+# main thread via MainThreadDispatcher, so blocking there freezes the editor.
+dotnet_diagnostic.CA1849.severity = warning
+
+# Dispose pattern not implemented correctly — e.g. a finalizer doing managed work.
+dotnet_diagnostic.CA1063.severity = warning
+
+# GC.SuppressFinalize misuse, the companion to CA1063.
+dotnet_diagnostic.CA1816.severity = warning
+
+# ConfigureAwait on library code. Deliberately silenced: this is editor code that WANTS
+# to resume on the captured context, and MainThreadDispatcher exists to guarantee it.
+dotnet_diagnostic.CA2007.severity = none
+
+# ── C# style, advisory ────────────────────────────────────────────────────────
+csharp_new_line_before_open_brace = all
+csharp_prefer_braces = when_multiline:suggestion
+csharp_style_var_for_built_in_types = false:silent
+csharp_style_var_when_type_is_apparent = true:suggestion
+dotnet_sort_system_directives_first = true
+csharp_using_directive_placement = outside_namespace:suggestion

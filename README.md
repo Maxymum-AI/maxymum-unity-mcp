@@ -4,16 +4,16 @@ An MCP server that runs inside the Unity Editor. Claude Code, VS Code with GitHu
 Codex and other MCP clients use it to work in your open project. It has about 600 tools for
 scenes, GameObjects, assets, prefabs, scripts, tests, builds and more.
 
-It is a plain Unity package, with no Node, Python or separate process to run. The server
-starts with the editor and writes its address into your project's client config files. By
-default it asks you before a client changes files or settings.
+It is a plain Unity package, with nothing else to install. The server starts with the editor
+and writes its connection details into your project's client config files. By default it asks
+you before a client changes files or settings.
 
 MAXYMUM maintains this package. It is not affiliated with Unity Technologies and is separate
 from Unity's own MCP server.
 
 ## Requirements
 
-- Unity 6000.0 or newer
+- Unity 6000.0.85f2 or newer
 - Git 2.14.0 or newer, on your `PATH`
 - An MCP client that connects over Streamable HTTP
 
@@ -23,7 +23,7 @@ from Unity's own MCP server.
    **Install package from git URL** and paste:
 
    ```text
-   https://github.com/Maxymum-AI/maxymum-unity-mcp.git?path=/com.maxymum.mcp#v0.13.0
+   https://github.com/Maxymum-AI/maxymum-unity-mcp.git?path=/com.maxymum.mcp#v0.14.0
    ```
 
    The Console prints `[Maxymum MCP] Server listening on port 3100` once the server is up.
@@ -46,17 +46,23 @@ from Unity's own MCP server.
 
 ## Other clients
 
-The server writes its address into `.mcp.json`, `.vscode/mcp.json` and `.codex/config.toml`
-at the project root. Start your client from the project folder while Unity is open.
+The server writes its connection details into `.mcp.json`, `.vscode/mcp.json` and
+`.codex/config.toml` at the project root. Start your client from the project folder while Unity
+is open.
+
+Claude Code and VS Code start a small relay, which the editor builds with the Mono inside Unity.
+The relay keeps the client connected while Unity recompiles, reloads, changes port or restarts. A
+call sent during a reload waits and runs once Unity is back. Codex always connects over HTTP.
+[The package README](com.maxymum.mcp/README.md) says how to connect over HTTP instead.
 
 - **VS Code with GitHub Copilot:** open the project folder and trust the workspace. VS Code
   sends at most 128 tools per request, so turn off the ones you don't need under
   **Chat: Open Customizations** › **Tools**.
 - **Codex:** trust the project. Codex reads `.codex/config.toml` only in trusted projects.
-- **Anything else:** copy the `url` from `.mcp.json`. Writes need a client that supports MCP
-  elicitation.
+- **Anything else:** copy the `url` from `.codex/config.toml`. Writes need a client that supports
+  MCP elicitation.
 
-Keep these files out of version control, since the port can differ per machine:
+Keep these files out of version control, since they hold your machine's port and Unity paths:
 
 ```gitignore
 .mcp.json
@@ -114,12 +120,13 @@ Add `RequiresApproval = true` to a tool that changes the project.
 ## Bugs and contributing
 
 Open an issue at <https://github.com/Maxymum-AI/maxymum-unity-mcp/issues/new/choose>. Give
-the package version, the Unity version and your MCP client.
+the package version, the Unity version and your MCP client. [CONTRIBUTING.md](CONTRIBUTING.md)
+says how to send a pull request.
 
 ## Licence
 
-Maxymum Unity MCP is licensed under the Functional Source License 1.1, MIT Future License
-(FSL-1.1-MIT), copyright 2026 MAXYMUM B.V. You may use, change and share it for any purpose
-except offering it to others in a commercial product or service that competes with it. Three
-years after we release a version, that version is also available under the MIT license.
+Maxymum Unity MCP is fair source, licensed under the Functional Source License 1.1, MIT Future
+License (FSL-1.1-MIT), copyright 2026 MAXYMUM B.V. You may use, change and share it for any
+purpose except offering it to others in a commercial product or service that competes with it.
+Two years after we release a version, that version is also available under the MIT license.
 [LICENSE.md](LICENSE.md) holds the full terms.

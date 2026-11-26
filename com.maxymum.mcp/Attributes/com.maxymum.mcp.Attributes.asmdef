@@ -1,0 +1,14 @@
+{
+  "name": "com.maxymum.mcp.Attributes",
+  "rootNamespace": "Maxymum.Mcp",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

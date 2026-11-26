@@ -1,0 +1,35 @@
+{
+  "name": "com.maxymum.mcp.Tools.Input",
+  "rootNamespace": "Maxymum.Mcp.Tools",
+  "references": [
+    "com.maxymum.mcp.Editor",
+    "com.maxymum.mcp.Attributes",
+    "com.maxymum.mcp.Tools",
+    "Unity.InputSystem",
+    "com.maxymum.mcp.Tools.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "MAXYMUM_HAS_INPUTSYSTEM"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.inputsystem",
+      "expression": "1.0.0",
+      "define": "MAXYMUM_HAS_INPUTSYSTEM"
+    },
+    {
+      "name": "com.unity.ugui",
+      "expression": "1.0.0",
+      "define": "MAXYMUM_HAS_UGUI"
+    }
+  ],
+  "noEngineReferences": false
+}

@@ -1,0 +1,70 @@
+# .gitignore for the com.maxymum.mcp PACKAGE repository.
+#
+# This repo root IS the container for a UPM package (com.maxymum.mcp/), not a Unity
+# project. It has no Assets/, Library/, ProjectSettings/, Logs/ or player build output,
+# and it never will. Develop it inside a separate Unity project that references the
+# package.
+#
+# Rule of thumb when adding here: if the path could only exist inside a Unity PROJECT,
+# it belongs in the host project's .gitignore, not this file.
+
+# ── This repo's own build output ──────────────────────────────────────────────
+# npm/UPM pack output — `npm pack` on the package folder produces a tarball.
+*.tgz
+
+# Present only if a tool here ever grows dependencies (ci/hygiene.js currently has none).
+node_modules/
+
+# ── IDE and editor state ──────────────────────────────────────────────────────
+# Opening the package folder in Rider or Visual Studio generates project files and
+# per-user state. Unity also generates .csproj/.sln, though into the consuming
+# project's root rather than here.
+.vs/
+.idea/
+.vscode/
+.consulo/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+*.DotSettings.user
+*.pidb
+*.booproj
+*.svd
+*.opendb
+*.VC.db
+
+# ── Build/debug artifacts ─────────────────────────────────────────────────────
+*.pdb
+*.mdb
+*.log
+*.tmp
+.utmp/
+
+# Unity generates .meta files for anything it imports, including artifacts it should
+# not have imported. These pair with the rules above.
+*.pdb.meta
+*.mdb.meta
+*.pidb.meta
+
+# ── OS cruft ──────────────────────────────────────────────────────────────────
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ── Claude Code ───────────────────────────────────────────────────────────────
+# Machine local settings and caches.
+.claude/
+
+# ── Unity licences ────────────────────────────────────────────────────────────
+# A licence or activation file carries the seat's serial and signature. A CI job that
+# needs one reads it from a secret.
+*.ulf
+*.alf

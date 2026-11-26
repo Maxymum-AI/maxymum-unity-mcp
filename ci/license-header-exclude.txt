@@ -1,0 +1,5 @@
+# .cs files under com.maxymum.mcp/ that must NOT get our license header — code carrying
+# someone else's notice, for example. One repo-relative path per line; a path ending
+# in "/" excludes everything under that folder. Lines starting with "#" are comments.
+#
+# Read by ci/license-headers.js.

@@ -1,0 +1,29 @@
+{
+  "name": "com.maxymum.mcp.Tools.UI",
+  "rootNamespace": "Maxymum.Mcp.Tools",
+  "references": [
+    "com.maxymum.mcp.Editor",
+    "com.maxymum.mcp.Attributes",
+    "com.maxymum.mcp.Tools",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "MAXYMUM_HAS_UGUI"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.ugui",
+      "expression": "1.0.0",
+      "define": "MAXYMUM_HAS_UGUI"
+    }
+  ],
+  "noEngineReferences": false
+}

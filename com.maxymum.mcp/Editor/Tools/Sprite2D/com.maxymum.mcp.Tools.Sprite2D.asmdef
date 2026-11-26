@@ -1,0 +1,29 @@
+{
+  "name": "com.maxymum.mcp.Tools.Sprite2D",
+  "rootNamespace": "Maxymum.Mcp.Tools",
+  "references": [
+    "com.maxymum.mcp.Editor",
+    "com.maxymum.mcp.Attributes",
+    "com.maxymum.mcp.Tools",
+    "Unity.2D.Sprite.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "MAXYMUM_HAS_2DSPRITE"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.2d.sprite",
+      "expression": "1.0.0",
+      "define": "MAXYMUM_HAS_2DSPRITE"
+    }
+  ],
+  "noEngineReferences": false
+}

@@ -1,0 +1,52 @@
+# Line-ending policy for com.maxymum.mcp.
+#
+# WHY THIS EXISTS: mixed line endings inside one file are invisible in a diff. They also
+# make a literal patch over several lines fail to match text that grep shows.
+#
+# POLICY: LF in the repository AND in the working tree, on every platform. Unity handles
+# LF fine on Windows, and picking native-per-platform (`text=auto` with no eol) would keep
+# the repo split between contributors. `.editorconfig` sets end_of_line = lf to match, so
+# editors and git agree.
+
+* text=auto eol=lf
+
+# ── Explicitly binary: never normalize, never diff as text ───────────────────
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.psd   binary
+*.tga   binary
+*.ico   binary
+*.dll   binary
+*.pdb   binary
+*.so    binary
+*.dylib binary
+*.a     binary
+*.lib   binary
+*.ttf   binary
+*.otf   binary
+*.wav   binary
+*.mp3   binary
+*.ogg   binary
+*.fbx   binary
+*.blend binary
+*.unitypackage binary
+*.tgz   binary
+*.zip   binary
+
+# ── Unity text assets ────────────────────────────────────────────────────────
+# Kept as text so they diff and merge, with LF like everything else.
+*.cs      text diff=csharp
+*.asmdef  text
+*.meta    text
+*.uss     text
+*.uxml    text
+*.json    text
+*.md      text
+# A .bat MUST be checked out with CRLF. cmd.exe re-reads a batch file from a byte
+# offset after each command, and with LF-only endings those offsets drift -- it then
+# executes a fragment of whatever text follows. The symptom is spurious
+# "'X' is not recognized as an internal or external command" lines. Without this, git
+# normalises the working-tree fix straight back to LF on commit.
+*.bat text eol=crlf

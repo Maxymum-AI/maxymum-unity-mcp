@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in Maxymum Unity MCP does not work as described.
+labels: [bug]
+body:
+  - type: input
+    id: package-version
+    attributes:
+      label: Package version
+      description: The com.maxymum.mcp version in Unity's Package Manager.
+      placeholder: 0.13.2
+    validations:
+      required: true
+  - type: input
+    id: unity-version
+    attributes:
+      label: Unity version
+      placeholder: 6000.0.85f2
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and its version
+      placeholder: Claude Code 2.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The tool calls or actions that show the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include any error text, and the lines starting with [Maxymum MCP] from the Unity Console.
+    validations:
+      required: true

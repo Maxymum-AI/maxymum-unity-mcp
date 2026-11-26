@@ -1,0 +1,26 @@
+{
+  "name": "com.maxymum.mcp.Editor",
+  "rootNamespace": "Maxymum.Mcp.Editor",
+  "references": [
+    "com.maxymum.mcp.Attributes",
+    "com.maxymum.mcp.Relay",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [
+    {
+      "name": "com.unity.test-framework",
+      "expression": "1.0.0",
+      "define": "MAXYMUM_HAS_TEST_FRAMEWORK"
+    }
+  ],
+  "noEngineReferences": false
+}

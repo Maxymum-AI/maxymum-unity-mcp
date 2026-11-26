@@ -1,0 +1,38 @@
+{
+  "name": "com.maxymum.mcp.Editor.Tests.Addressables",
+  "rootNamespace": "Maxymum.Mcp.Editor.Tests",
+  "references": [
+    "com.maxymum.mcp.Editor",
+    "com.maxymum.mcp.Attributes",
+    "com.maxymum.mcp.Tools",
+    "com.maxymum.mcp.Tools.Addressables",
+    "com.maxymum.mcp.Editor.Tests",
+    "Unity.Addressables",
+    "Unity.Addressables.Editor",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Newtonsoft.Json.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "MAXYMUM_HAS_ADDRESSABLES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.addressables",
+      "expression": "1.0.0",
+      "define": "MAXYMUM_HAS_ADDRESSABLES"
+    }
+  ],
+  "noEngineReferences": false
+}

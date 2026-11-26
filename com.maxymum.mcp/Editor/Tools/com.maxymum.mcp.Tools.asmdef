@@ -1,0 +1,19 @@
+{
+  "name": "com.maxymum.mcp.Tools",
+  "rootNamespace": "Maxymum.Mcp.Tools",
+  "references": [
+    "com.maxymum.mcp.Editor",
+    "com.maxymum.mcp.Attributes"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,9 @@
+# Lines that ci/hygiene.js flags but that are fine to publish. Read by ci/hygiene.js.
+#
+# One "path | check | text | reason" per line. It excuses a hit of that check in that
+# file when the line contains the text and the hit lies within it. An entry that
+# excuses nothing fails the run. Every entry ships with the public repository, so only
+# text that is safe to publish belongs here. Lines starting with "#" are comments.
+
+com.maxymum.mcp/Editor/Unity/GitCheckpointStore.cs | internal-address | maxymum-unity@maxymum.local | The author of checkpoint commits in the user's own project. It names no real mailbox.
+com.maxymum.mcp/Tests/Editor/ToonRoundTripTests.cs | internal-address | C:\\\\Users\\\\x | A made-up path that tests escaping backslashes.

@@ -1,0 +1,43 @@
+{
+  "name": "com.maxymum.mcp",
+  "version": "0.14.0",
+  "displayName": "Maxymum Unity MCP",
+  "license": "FSL-1.1-MIT",
+  "description": "Exposes Unity methods to MCP clients via a Streamable HTTP server. Annotate any static method with [McpTool] and the plugin handles JSON-RPC, serialization, and transport automatically. Supports annotations, notifications, and elicitation.",
+  "unity": "6000.0",
+  "unityRelease": "85f2",
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  },
+  "keywords": [
+    "mcp",
+    "ai",
+    "tools",
+    "editor"
+  ],
+  "samples": [
+    {
+      "displayName": "Basic Tools",
+      "description": "Expose plain static methods to an MCP client with [McpTool] — the server auto-discovers them. Start here.",
+      "path": "Samples~/BasicTools"
+    },
+    {
+      "displayName": "Annotations",
+      "description": "Control who sees each part of a tool response: 'user' content for the human, 'assistant' content for the model.",
+      "path": "Samples~/Annotations"
+    },
+    {
+      "displayName": "Notifications",
+      "description": "Send real-time log messages and progress updates to the client from a long-running tool (fire-and-forget).",
+      "path": "Samples~/Notifications"
+    },
+    {
+      "displayName": "Elicitation",
+      "description": "Pause a tool mid-run to ask the user a structured question, then resume with their answer (requires client support).",
+      "path": "Samples~/Elicitation"
+    }
+  ],
+  "author": {
+    "name": "MAXYMUM B.V."
+  }
+}

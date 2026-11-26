@@ -1,0 +1,19 @@
+#!/bin/sh
+# Copyright 2026 MAXYMUM B.V.
+# SPDX-License-Identifier: FSL-1.1-MIT
+# Licensed under the terms in LICENSE.md at the root of this repository.
+
+# Adds or updates the license header on every staged source file, and refuses the
+# commit when a file needs a person to look at it. The rules live in
+# ci/license-headers.js; the header text in ci/license-header.txt.
+#
+# Git does not version hooks, so each clone turns this on once:
+#   git config core.hooksPath .githooks
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: node was not found, so license headers were not checked." >&2
+  echo "            Install Node, or run 'node ci/license-headers.js' before committing." >&2
+  exit 1
+fi
+
+exec node ci/license-headers.js --staged
