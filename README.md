@@ -11,6 +11,12 @@ you before a client changes files or settings.
 MAXYMUM maintains this package. It is not affiliated with Unity Technologies and is separate
 from Unity's own MCP server.
 
+## Orb Rush demo
+
+See Maxymum Unity MCP in action in the Orb Rush Unity project.
+
+https://github.com/user-attachments/assets/2497bb3a-0d3b-48af-9e60-51c42a5e5c50
+
 ## Requirements
 
 - Unity 6000.0.85f2 or newer

@@ -1,0 +1,60 @@
+name: Contributor License Agreement
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  statuses: write
+
+jobs:
+  register:
+    name: Create the CLA signature register
+    if: github.repository == 'Maxymum-AI/maxymum-unity-mcp' && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        with:
+          script: |
+            const { ensureRegister } = require('./.github/scripts/cla.cjs');
+            await ensureRegister({ github, context });
+
+  cla:
+    name: Evaluate CLA signatures
+    if: >-
+      github.repository == 'Maxymum-AI/maxymum-unity-mcp' &&
+      (github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request &&
+      (startsWith(github.event.comment.body, 'I have read and agree to the MAXYMUM Unity MCP CLA (') ||
+      github.event.comment.body == 'recheck CLA')))
+    concurrency:
+      group: maxymum-cla-${{ github.event.pull_request.number || github.event.issue.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Use the commit that supplied this trusted workflow. Never check out PR code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          CLA_WORKFLOW_SHA: ${{ github.workflow_sha }}
+        with:
+          script: |
+            const { runCla } = require('./.github/scripts/cla.cjs');
+            await runCla({ github, context });
