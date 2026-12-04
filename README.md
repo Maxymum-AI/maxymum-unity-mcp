@@ -125,6 +125,8 @@ Add `RequiresApproval = true` to a tool that changes the project.
 
 ## Bugs and contributing
 
+For help with setup or using the plugin, [join us on Discord](https://discord.gg/vb42dBa8aG).
+
 Open an issue at <https://github.com/Maxymum-AI/maxymum-unity-mcp/issues/new/choose>. Give
 the package version, the Unity version and your MCP client. [CONTRIBUTING.md](CONTRIBUTING.md)
 says how to send a pull request.
