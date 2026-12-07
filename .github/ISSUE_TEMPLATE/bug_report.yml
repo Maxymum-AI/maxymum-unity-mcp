@@ -7,7 +7,7 @@ body:
     attributes:
       label: Package version
       description: The com.maxymum.mcp version in Unity's Package Manager.
-      placeholder: 0.13.2
+      placeholder: x.y.z
     validations:
       required: true
   - type: input

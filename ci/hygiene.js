@@ -426,7 +426,7 @@ function checkExceptionsUsed() {
 // Private and link-local ranges (RFC 1918, 6598, 3927, 4193, 4291). Loopback and the
 // documentation ranges stay allowed: the server listens on loopback.
 const PRIVATE_IPV4 = [[10, 0, 8], [172, 16, 12], [192, 168, 16], [100, 64, 10], [169, 254, 16]];
-const INTERNAL_HOST_SUFFIXES = ['internal', 'flycast', 'fly.dev', 'home.arpa', 'local', 'localdomain', 'lan', 'corp', 'intranet'];
+const INTERNAL_HOST_SUFFIXES = ['internal', 'home.arpa', 'local', 'localdomain', 'lan', 'corp', 'intranet'];
 const RESERVED_EMAIL_DOMAIN = /(^|\.)(example\.(com|net|org)|example|test|invalid|localhost)$/i;
 // Domains people write in an example address.
 const PLACEHOLDER_EMAIL_DOMAIN = /^(domain|company|yourcompany|yourdomain)\.com$/i;
