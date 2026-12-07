@@ -1,6 +1,6 @@
 {
   "name": "com.maxymum.mcp",
-  "version": "0.14.2",
+  "version": "0.14.3",
   "displayName": "Maxymum Unity MCP",
   "license": "FSL-1.1-MIT",
   "description": "Exposes Unity methods to MCP clients via a Streamable HTTP server. Annotate any static method with [McpTool] and the plugin handles JSON-RPC, serialization, and transport automatically. Supports annotations, notifications, and elicitation.",

@@ -1,7 +1,7 @@
 # Maxymum Unity MCP
 
 An MCP server that runs inside the Unity Editor. Claude Code, VS Code with GitHub Copilot,
-Codex and other MCP clients use it to work in your open project. It has about 600 tools for
+Codex and other MCP clients use it to work in your open project. It has 600+ tools for
 scenes, GameObjects, assets, prefabs, scripts, tests, builds and more.
 
 It is a plain Unity package, with nothing else to install. The server starts with the editor
@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/2497bb3a-0d3b-48af-9e60-51c42a5e5c50
    **Install package from git URL** and paste:
 
    ```text
-   https://github.com/Maxymum-AI/maxymum-unity-mcp.git?path=/com.maxymum.mcp#v0.14.2
+   https://github.com/Maxymum-AI/maxymum-unity-mcp.git?path=/com.maxymum.mcp#v0.14.3
    ```
 
    The Console prints `[Maxymum MCP] Server listening on port 3100` once the server is up.

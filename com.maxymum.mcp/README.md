@@ -1,7 +1,7 @@
 # Maxymum Unity MCP
 
 A Unity 6 MCP server that exposes the editor to any MCP client, such as Claude Code, Codex or
-anything else that speaks the protocol. It serves 500+ tools covering scenes, assets, prefabs,
+anything else that speaks the protocol. It serves 600+ tools covering scenes, assets, prefabs,
 builds, tests and more. It supports the full protocol (elicitation, notifications, progress,
 resources). Put `[McpTool]` on a static method and the server serves it.
 
