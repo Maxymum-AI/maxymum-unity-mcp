@@ -1,15 +1,14 @@
 name: CI
 
-# Everything here runs WITHOUT a Unity licence, which is the whole design constraint:
-# a gate that needs a licence secret is a gate that does not run on a fork's pull
+# Everything here runs WITHOUT a Unity license, which is the whole design constraint:
+# a gate that needs a license secret is a gate that does not run on a fork's pull
 # request, and this package takes pull requests from forks.
 #
 # What that buys, and what it does not:
 #   - It runs the repo hygiene checks, their tests, and a secret scan of every
 #     tracked file.
-#   - It does NOT run the EditMode tests. Those need the editor. See the
-#     commented job at the bottom for the invocation, and run them locally before
-#     merging anything behavioural.
+#   - It does not run the EditMode tests, because those need the editor. Run them
+#     locally before merging anything that changes behaviour.
 
 on:
   push:
@@ -60,41 +59,3 @@ jobs:
           mkdir "$RUNNER_TEMP/tracked"
           git ls-files -z | xargs -0 cp --parents -t "$RUNNER_TEMP/tracked"
           "$RUNNER_TEMP/gitleaks" dir "$RUNNER_TEMP/tracked" --redact --no-banner
-
-  # ── EditMode tests — NOT WIRED UP, and deliberately not guessed at ───────────
-  #
-  # The EditMode tests need a real editor, so they need a licensed runner
-  # (game-ci/unity-builder with UNITY_LICENSE / UNITY_EMAIL / UNITY_PASSWORD secrets).
-  # This block is left commented rather than added-and-gated: an untested workflow
-  # that springs to life the moment someone adds a secret is a liability, not a gate.
-  #
-  # Locally, the documented ways to run them are:
-  #
-  #   Through the live editor's own MCP tools — scope to the plugin's namespace, since
-  #   Test_RunAll has no assembly filter and pulls in the host project:
-  #     Test_RunByName("Maxymum.Mcp.Editor.Tests")
-  #   then poll Test_GetResults until status == "finished" (a long run's HTTP call dies
-  #   on the first domain reload while the run itself carries on).
-  #
-  #   Or headless, against a Unity project that references the package, one assembly
-  #   at a time:
-  #     Unity.exe -batchmode -runTests -testPlatform EditMode \
-  #               -assemblyNames com.maxymum.mcp.Editor.Tests \
-  #               -projectPath <path-to-your-unity-project>
-  #   using the editor version in ProjectSettings/ProjectVersion.txt — an older editor
-  #   exits 1 on package resolution.
-  #
-  # Preconditions: not in play mode, not
-  # compiling and no compile errors, and the active scene NOT dirty (Unity puts up a
-  # modal save dialog before a run and blocks the main thread).
-  #
-  # unity-tests:
-  #   name: EditMode tests
-  #   runs-on: ubuntu-24.04
-  #   steps:
-  #     - uses: actions/checkout@v7
-  #     - uses: game-ci/unity-test-runner@v4
-  #       env:
-  #         UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-  #       with:
-  #         testMode: EditMode

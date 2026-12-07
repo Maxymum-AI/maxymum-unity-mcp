@@ -63,8 +63,8 @@ desktop.ini
 # Machine local settings and caches.
 .claude/
 
-# ── Unity licences ────────────────────────────────────────────────────────────
-# A licence or activation file carries the seat's serial and signature. A CI job that
+# ── Unity licenses ────────────────────────────────────────────────────────────
+# A license or activation file carries the seat's serial and signature. A CI job that
 # needs one reads it from a secret.
 *.ulf
 *.alf

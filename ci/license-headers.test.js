@@ -71,7 +71,7 @@ test('a batch file gets the header with @REM and keeps CRLF', () => {
   assert.ok(!/[^\r]\n/.test(text(result)));
 });
 
-test('a leading comment that mentions a licence goes to a person', () => {
+test('a leading comment that mentions a license goes to a person', () => {
   const result = classify(Buffer.from('/*\n * Licensed under the Apache License, Version 2.0.\n */\nconst a = 1;\n'), HEADERS, '//');
   assert.ok(NEEDS_A_PERSON.has(result.state), result.state);
 });
@@ -93,7 +93,7 @@ test('another copyright notice below code goes to a person, not a second header'
   assert.equal(classify(Buffer.from('@echo off\r\nREM ' + notice + '\r\n'), HEADERS, '@REM').state, 'duplicate');
 });
 
-test('a comment below the header that only talks about licences is fine', () => {
+test('a comment below the header that only talks about licenses is fine', () => {
   const source = HEADERS.current.join('\n') + '\n\nclass P {\n    // Shows the copyright (c) sign in the about box.\n'
     + '    // Newtonsoft is released under the MIT License.\n}\n';
   assert.equal(classify(Buffer.from(source), HEADERS, '//').state, 'ok');

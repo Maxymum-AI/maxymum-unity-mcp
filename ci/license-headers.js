@@ -20,7 +20,7 @@
  * Per file, looking only at the comments above the first line of code:
  *   1. it starts with the current header   -> left alone (exactly one blank line after it)
  *   2. it starts with an earlier header    -> replaced by the current one
- *   3. it mentions a copyright or licence
+ *   3. it mentions a copyright or license
  *      but matches no known header         -> NOT touched; reported for a person to look at
  *   4. anything else                       -> the header is added at the very top
  * A "#!" first line stays first, and the header goes directly below it. A header is
@@ -55,18 +55,18 @@ const MARKERS = {
   '.bat': '@REM', '.cmd': '@REM',
 };
 
-// Wording that makes a leading comment look like SOMEONE's licence notice, such as a
+// Wording that makes a leading comment look like SOMEONE's license notice, such as a
 // vendor's grant that names no copyright. Broad on purpose: a false positive costs a
 // look by hand, a false negative stamps our header over someone else's code.
-const LICENCE_WORDS = /copyright|licen[cs]|spdx|all rights reserved|©|\(c\)\s*\d/i;
+const LICENSE_WORDS = /copyright|licen[cs]|spdx|all rights reserved|©|\(c\)\s*\d/i;
 
 // A signed PowerShell script; any edit, a header included, breaks the signature.
 const SIGNATURE = /^#\s*SIG\s*#\s*Begin signature block/m;
 
-// A copyright notice or licence grant on a comment line: a copyright with a year, an
-// SPDX line, or wording that grants a licence. Found anywhere below the top, it means the
+// A copyright notice or license grant on a comment line: a copyright with a year, an
+// SPDX line, or wording that grants a license. Found anywhere below the top, it means the
 // file already carries someone's notice, so nothing is added. A comment that only talks
-// about licences ("shows the copyright sign") does not count.
+// about licenses ("shows the copyright sign") does not count.
 const NOTICE = /copyright\s*(©|\(c\))?\s*\d{4}|spdx-license-identifier\s*:|all rights reserved|licensed (to|under)|licen[cs]es? this file/i;
 const COMMENT_START = /^(\/\/|\/\*|\*|#|<#|@?rem\b|::)/i;
 
@@ -184,7 +184,7 @@ function isGitTopLevel(root) {
 }
 
 // Every source file under root. Tilde folders count: Samples~ is code a user imports
-// into their own project, so it is ours and carries our licence.
+// into their own project, so it is ours and carries our license.
 function sourceFiles(root = REPO) {
   return listFiles(root).filter((rel) => isSourceFile(rel) && fs.lstatSync(path.join(root, rel)).isFile());
 }
@@ -262,7 +262,7 @@ function classify(buf, headers, marker = '//') {
   let state, bodyStart;
   if (top === current) { state = 'current'; bodyStart = at + top.length; }
   else if (top) { state = 'previous'; bodyStart = at + top.length; }
-  else if (LICENCE_WORDS.test(lines.slice(from, end).join('\n'))) return { state: 'review' };
+  else if (LICENSE_WORDS.test(lines.slice(from, end).join('\n'))) return { state: 'review' };
   else { state = 'missing'; bodyStart = at; }
 
   const rest = lines.slice(bodyStart);
@@ -293,7 +293,7 @@ const LABELS = {
   missing: ['header would be added', 'header added'],
   previous: ['earlier header would be replaced', 'earlier header replaced'],
   spacing: ['blank line after the header would be fixed', 'blank line after the header fixed'],
-  review: ['NEEDS A PERSON: licence-like comment matching no known header, or a signed script', null],
+  review: ['NEEDS A PERSON: license-like comment matching no known header, or a signed script', null],
   duplicate: ['NEEDS A PERSON: a header or copyright notice appears below the top', null],
   mixed: ['NEEDS A PERSON: mixed CRLF/LF line endings, not touched', null],
   unreadable: ['NEEDS A PERSON: not valid UTF-8 text, not touched', null],

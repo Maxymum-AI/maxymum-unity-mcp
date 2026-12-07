@@ -27,7 +27,7 @@ https://github.com/user-attachments/assets/2497bb3a-0d3b-48af-9e60-51c42a5e5c50
    **Install package from git URL** and paste:
 
    ```text
-   https://github.com/Maxymum-AI/maxymum-unity-mcp.git?path=/com.maxymum.mcp#v0.14.1
+   https://github.com/Maxymum-AI/maxymum-unity-mcp.git?path=/com.maxymum.mcp#v0.14.2
    ```
 
    The Console prints `[Maxymum MCP] Server listening on port 3100` once the server is up.
@@ -129,7 +129,7 @@ Open an issue at <https://github.com/Maxymum-AI/maxymum-unity-mcp/issues/new/cho
 the package version, the Unity version and your MCP client. [CONTRIBUTING.md](CONTRIBUTING.md)
 says how to send a pull request.
 
-## Licence
+## License
 
 Maxymum Unity MCP is fair source, licensed under the Functional Source License 1.1, MIT Future
 License (FSL-1.1-MIT), copyright 2026 MAXYMUM B.V. You may use, change and share it for any

@@ -17,15 +17,11 @@ const { runChecks } = require('./hygiene');
 
 const HERE = __dirname;
 const HEADER = fs.readFileSync(path.join(HERE, 'license-header.txt'), 'utf8').trim();
-const INTERNAL_TERM = 'zebra' + 'corn';
 const PRIVATE_IP = ['10', '1', '2', '3'].join('.');
 const COMPANY_EMAIL = 'someone' + '@' + 'corp.io';
-const RETIRED_NAME = 'Any' + 'Game';
 const BACKSLASH = String.fromCharCode(92);
 
 const ADDRESSES = 'no internal hostnames or addresses';
-const NAMES = 'no internal names';
-const PRODUCT = 'the chosen product name throughout';
 
 const created = [];
 test.after(() => { for (const folder of created) fs.rmSync(folder, { recursive: true, force: true }); });
@@ -45,7 +41,7 @@ function writeFiles(root, files) {
   }
 }
 
-// A minimal public tree that passes every check, with its own copy of the checker.
+// A minimal tree that passes every check.
 function cleanTree(files = {}) {
   const root = tempFolder();
   writeFiles(root, {
@@ -54,12 +50,12 @@ function cleanTree(files = {}) {
       description: 'A server.', unity: '6000.0', unityRelease: '85f2',
     }, null, 2) + '\n',
     'com.maxymum.mcp/package.json.meta': 'guid: 1\n',
-    'com.maxymum.mcp/LICENSE.md': 'Licence text.\n',
+    'com.maxymum.mcp/LICENSE.md': 'License text.\n',
     'com.maxymum.mcp/LICENSE.md.meta': 'guid: 2\n',
     'com.maxymum.mcp/Editor.meta': 'guid: 3\n',
     'com.maxymum.mcp/Editor/Tool.cs': HEADER + '\n\nnamespace Example {}\n',
     'com.maxymum.mcp/Editor/Tool.cs.meta': 'guid: 4\n',
-    'LICENSE.md': 'Licence text.\n',
+    'LICENSE.md': 'License text.\n',
     'ci/hygiene.js': fs.readFileSync(path.join(HERE, 'hygiene.js')),
     'ci/license-headers.js': fs.readFileSync(path.join(HERE, 'license-headers.js')),
     'ci/license-header.txt': HEADER + '\n',
@@ -68,19 +64,19 @@ function cleanTree(files = {}) {
   return root;
 }
 
-// The internal side: the header, the private terms and the public exceptions.
-function configFolder({ terms = INTERNAL_TERM + '\n', exceptions = '' } = {}) {
+// The configuration side: the header, the skip list and the public exceptions.
+function configFolder({ skip = '', exceptions = '' } = {}) {
   const root = tempFolder();
   writeFiles(root, {
     'ci/license-header.txt': HEADER + '\n',
-    'ci/internal-terms.txt': terms,
+    'ci/hygiene-skip.txt': skip,
     'ci/hygiene-allow.txt': exceptions,
   });
   return root;
 }
 
 function check(files, options = {}) {
-  return runChecks({ root: cleanTree(files), configRoot: configFolder(options), release: !!options.release });
+  return runChecks({ root: cleanTree(files), configRoot: configFolder(options) });
 }
 
 function failuresOf(run, label) {
@@ -91,10 +87,8 @@ function failuresOf(run, label) {
 
 const allFailures = (run) => run.results.flatMap((r) => r.failures);
 
-test('a clean tree passes in repository mode and in release mode', () => {
-  const root = cleanTree();
-  assert.deepEqual(allFailures(runChecks({ root, configRoot: configFolder() })), []);
-  assert.deepEqual(allFailures(runChecks({ root, configRoot: configFolder(), release: true })), []);
+test('a clean tree passes', () => {
+  assert.deepEqual(allFailures(runChecks({ root: cleanTree(), configRoot: configFolder() })), []);
 });
 
 // ── addresses ────────────────────────────────────────────────────────────────
@@ -164,9 +158,8 @@ test('a GitHub noreply address with an id names a person and fails', () => {
 });
 
 test('file and folder names are checked as well as contents', () => {
-  const run = check({ ['notes/' + INTERNAL_TERM + '/readme.md']: 'clean\n', ['docs/' + RETIRED_NAME + 'Bridge.md']: 'clean\n' });
-  assert.equal(failuresOf(run, NAMES).length, 1);
-  assert.equal(failuresOf(run, PRODUCT).length, 1);
+  const run = check({ ['notes/' + PRIVATE_IP + '/readme.md']: 'clean\n' });
+  assert.equal(failuresOf(run, ADDRESSES).length, 1);
 });
 
 test('a very long line is checked quickly', () => {
@@ -179,11 +172,11 @@ test('a very long line is checked quickly', () => {
 test('a public exception excuses only hits of its check, in its file, within its text', () => {
   const exceptions = 'notes.txt | internal-address | ' + COMPANY_EMAIL + ' | a test address\n';
   const run = check({
-    'notes.txt': COMPANY_EMAIL + ' and ' + PRIVATE_IP + ' and ' + RETIRED_NAME + '\n',
+    'notes.txt': COMPANY_EMAIL + ' and ' + PRIVATE_IP + '\n',
     'other.txt': COMPANY_EMAIL + '\n',
   }, { exceptions });
-  const found = [...failuresOf(run, ADDRESSES), ...failuresOf(run, PRODUCT)];
-  assert.equal(found.length, 3);
+  const found = failuresOf(run, ADDRESSES);
+  assert.equal(found.length, 2);
   assert.ok(found.every((f) => !f.includes('email address  ' + COMPANY_EMAIL) || f.includes('other.txt')));
 });
 
@@ -203,89 +196,25 @@ test('an exception without four columns is refused', () => {
   assert.equal(failuresOf(run, 'exceptions are well formed').length, 1);
 });
 
-// ── internal names ────────────────────────────────────────────────────────────
-test('an internal name fails, and a private exception excuses exactly its own line', () => {
-  const terms = INTERNAL_TERM + '\n!notes.txt | ' + INTERNAL_TERM + ' | a quoted example\n';
-  const run = check({ 'notes.txt': INTERNAL_TERM + '\n', 'other.txt': INTERNAL_TERM + '\n' }, { terms });
-  const found = failuresOf(run, NAMES);
-  assert.equal(found.length, 1);
-  assert.ok(found[0].includes('other.txt'));
-});
-
-test('an internal name written with unicode escapes is found', () => {
-  const escaped = INTERNAL_TERM.replace('e', BACKSLASH + 'u0065');
-  assert.equal(failuresOf(check({ 'data.json': '{"author": "' + escaped + '"}\n' }), NAMES).length, 1);
-});
-
-test('a term that is not a valid pattern, or matches nothing at all, is reported', () => {
-  const run = check({}, { terms: INTERNAL_TERM + '\nfoo(bar\nx*\n' });
-  assert.equal(failuresOf(run, NAMES).length, 2);
-});
-
-test('release mode fails when the internal terms are missing', () => {
-  assert.equal(failuresOf(check({}, { terms: '', release: true }), NAMES).length, 1);
-});
-
-test('the public repository, with no internal terms, skips the check and says so', () => {
-  const run = check({}, { terms: '' });
-  assert.deepEqual(failuresOf(run, NAMES), []);
-  assert.equal(run.notes.length, 1);
-});
-
-// ── product name ──────────────────────────────────────────────────────────────
-test('the retired product name in any spelling, and a wrong display name, fail', () => {
-  const lines = ['Welcome to ' + RETIRED_NAME, 'the Any' + ' Game MCP server', 'any-' + 'game', 'class ' + RETIRED_NAME + 'Bridge {}'];
-  const root = cleanTree({ 'notes.txt': lines.join('\n') + '\n' });
-  const json = JSON.parse(fs.readFileSync(path.join(root, 'com.maxymum.mcp/package.json'), 'utf8'));
-  json.displayName = 'Something Else';
-  writeFiles(root, { 'com.maxymum.mcp/package.json': JSON.stringify(json) });
-  assert.equal(failuresOf(runChecks({ root, configRoot: configFolder() }), PRODUCT).length, 5);
-});
-
-test('ordinary English and Unity names that contain the words pass', () => {
-  const run = check({ 'notes.txt': 'It starts at any GameObject and works with many games.\nbool any' + 'GameObject = true;\n' });
-  assert.deepEqual(failuresOf(run, PRODUCT), []);
-});
-
-test('the retired name inside a longer name or after an escape fails', () => {
-  const lines = [
-    'interface I' + RETIRED_NAME + 'Tool {}', 'string Get' + RETIRED_NAME + 'Settings() => "";',
-    'const string Toml = "[mcp_servers]' + BACKSLASH + 'n' + RETIRED_NAME.toLowerCase() + ' = {}";',
-  ];
-  assert.equal(failuresOf(check({ 'notes.txt': lines.join('\n') + '\n' }), PRODUCT).length, 3);
-});
-
-test('a heading that says the words, and Unity names after "any", pass', () => {
-  const lines = ['## Drop It Into Any' + ' Game Project', 'bool any' + 'GameView = true;'];
-  assert.deepEqual(failuresOf(check({ 'notes.txt': lines.join('\n') + '\n' }), PRODUCT), []);
-});
-
 test('an icon and its .meta file pass, and UTF-16 text inside an image is still checked', () => {
-  const author = Buffer.concat([Buffer.from([0xff, 0xd8, 0, 0]), Buffer.from('author ' + INTERNAL_TERM, 'utf16le')]);
+  const author = Buffer.concat([Buffer.from([0xff, 0xd8, 0, 0]), Buffer.from('author ' + PRIVATE_IP, 'utf16le')]);
   const run = check({ 'Icons/Tool@2x.png': Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0]), 'Icons/Tool@2x.png.meta': 'guid: 9\n', 'shot.jpg': author });
-  assert.deepEqual(failuresOf(run, ADDRESSES), []);
-  assert.equal(failuresOf(run, NAMES).length, 1);
+  assert.equal(failuresOf(run, ADDRESSES).length, 1);
 });
 
 test('an installed package and a lock file fail, because the secret scan skips them', () => {
   assert.equal(failuresOf(check({ 'tools/node_modules/x/index.js': 'x\n', 'ci/package-lock.json': '{}\n' }), 'only text files and allowed binaries').length, 2);
 });
 
-test('a Unity licence file fails by name and by content', () => {
-  const licence = '<License><' + 'DeveloperData Value="abc"/></License>\n';
-  assert.equal(failuresOf(check({ 'Unity_v6000.x.ulf': licence, 'notes/seat.xml': licence }), 'only text files and allowed binaries').length, 2);
+test('a Unity license file fails by name and by content', () => {
+  const license = '<License><' + 'DeveloperData Value="abc"/></License>\n';
+  assert.equal(failuresOf(check({ 'Unity_v6000.x.ulf': license, 'notes/seat.xml': license }), 'only text files and allowed binaries').length, 2);
 });
 
 test('random bytes in a font or image are not read as addresses or short names', () => {
   const noise = Buffer.concat([Buffer.from([0, 1, 0, 0]), Buffer.from('xx I' + '@6.MFH yy +W' + '@J.XBQQ TiMxxxxx IaNxxxxx'), Buffer.from([0, 0])]);
   const run = check({ 'Fonts/arial.ttf': noise, 'bg.png': noise });
-  assert.deepEqual([...failuresOf(run, ADDRESSES), ...failuresOf(run, NAMES)], []);
-});
-
-test('gamepad and gameplay names, and upper-case words that contain the letters, pass', () => {
-  const lines = ['bool IsAny' + 'GamepadConnected() { bool any' + 'Gamepad = true; }', 'IsAny' + 'GameplayActive',
-    'COMPANY' + '_GAME_ID', 'SELECT_ANY_' + 'GAMEOBJECT'];
-  assert.deepEqual(failuresOf(check({ 'notes.txt': lines.join('\n') + '\n' }), PRODUCT), []);
+  assert.deepEqual(failuresOf(run, ADDRESSES), []);
 });
 
 test('a to-do tagged with a platform or engine passes', () => {
@@ -329,10 +258,6 @@ test('a gitleaks settings file fails, because it could switch the secret scan of
   assert.equal(failuresOf(run, 'only text files and allowed binaries').length, 2);
 });
 
-test('a term followed by an inline comment is refused', () => {
-  assert.equal(failuresOf(check({}, { terms: INTERNAL_TERM + '   # a note\n' }), NAMES).length, 1);
-});
-
 test('an exception written with %40 excuses the hit it names', () => {
   const encoded = 'bob' + '%40corp.io';
   const run = check({ 'notes.txt': 'see ' + encoded + '\n' }, { exceptions: 'notes.txt | internal-address | ' + encoded + ' | a quoted URL\n' });
@@ -341,7 +266,7 @@ test('an exception written with %40 excuses the hit it names', () => {
 
 test('a tree without the package folder, or with a dangling link, is reported, not a crash', () => {
   const root = cleanTree({ 'com.maxymum.mcp': null });
-  assert.ok(failuresOf(runChecks({ root, configRoot: configFolder(), release: true }), 'package.json shape').length >= 1);
+  assert.ok(failuresOf(runChecks({ root, configRoot: configFolder() }), 'package.json shape').length >= 1);
   const linked = cleanTree();
   fs.symlinkSync(path.join(linked, 'gone'), path.join(linked, 'com.maxymum.mcp', 'Notes'), 'junction');
   assert.equal(failuresOf(runChecks({ root: linked, configRoot: configFolder() }), 'only text files and allowed binaries').length, 1);
@@ -349,7 +274,7 @@ test('a tree without the package folder, or with a dangling link, is reported, n
 
 // ── file kinds ────────────────────────────────────────────────────────────────
 test('UTF-16 text, archives and debug symbols fail; an image passes', () => {
-  const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('Ask ' + INTERNAL_TERM, 'utf16le')]);
+  const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('Ask bob', 'utf16le')]);
   const run = check({
     'notes.txt': utf16, 'bundle.zip': Buffer.from('PK\u0003\u0004\u0000\u0000rest'),
     'Tool.pdb': Buffer.from('MSF\u0000\u0000'), 'icon.png': Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0]),
@@ -362,7 +287,7 @@ test('a link fails, and what it points at is not read', () => {
   writeFiles(outside, { 'creds.txt': COMPANY_EMAIL + '\n' });
   const root = cleanTree();
   fs.symlinkSync(outside, path.join(root, 'extras'), 'junction');
-  const run = runChecks({ root, configRoot: configFolder(), release: true });
+  const run = runChecks({ root, configRoot: configFolder() });
   assert.deepEqual(failuresOf(run, 'only text files and allowed binaries'), ['file-kind: extras is a link; copy what it points at instead']);
   assert.deepEqual(failuresOf(run, ADDRESSES), []);
 });
@@ -372,30 +297,10 @@ test('an export-ignore attribute fails, because git archive would leave the file
   assert.equal(failuresOf(run, 'git archive exports every file').length, 1);
 });
 
-// ── release mode ──────────────────────────────────────────────────────────────
-test('an internal-only file is skipped in the repository and fails in a release tree, in any case', () => {
-  const root = cleanTree({ 'Releasing.md': 'Ask ' + INTERNAL_TERM + '.\n', '.Claude/settings.json': '{}\n' });
-  assert.deepEqual(allFailures(runChecks({ root, configRoot: configFolder() })), []);
-  const run = runChecks({ root, configRoot: configFolder(), release: true });
-  assert.equal(failuresOf(run, 'no internal-only files').length, 2);
-});
-
-test('a release tree fails on git history and a missing root licence', () => {
-  const run = check({ '.git/HEAD': 'ref\n', 'LICENSE.md': null }, { release: true });
-  assert.equal(failuresOf(run, 'no git history').length, 1);
-  assert.equal(failuresOf(run, 'LICENSE.md at the root').length, 1);
-});
-
-test('a release tree fails when its own copy of the checker would fail', () => {
-  const exceptions = 'notes.txt | internal-address | ' + COMPANY_EMAIL + ' | a test address\n';
-  const run = check({ 'notes.txt': COMPANY_EMAIL + '\n' }, { exceptions, release: true });
-  assert.deepEqual(failuresOf(run, ADDRESSES), []);
-  assert.equal(failuresOf(run, 'the tree passes its own hygiene check').length, 1);
-});
-
+// ── headers and skipped paths ─────────────────────────────────────────────────
 test('a source file with no header fails, wherever it sits and however its extension is cased', () => {
   const run = check({ 'tools/run.ps1': 'param()\n', 'Upper.CS': 'class A {}\n', '.github/scripts/release.js': 'run();\n', 'tools/build.sh': 'echo\n' });
-  assert.equal(failuresOf(run, 'licence header on every source file').length, 4);
+  assert.equal(failuresOf(run, 'license header on every source file').length, 4);
 });
 
 // ── how files are listed, and how the command is called ───────────────────────
@@ -418,7 +323,34 @@ test('a tree inside an unrelated git checkout is still read from disk', () => {
 test('the command refuses arguments it does not know, and a file given as the tree', () => {
   const script = path.join(HERE, 'hygiene.js');
   const root = cleanTree();
-  for (const args of [['--release=' + root], [root], ['--release'], ['--release', path.join(root, 'LICENSE.md')]]) {
+  for (const args of [[root], ['--all'], [root, root]]) {
     assert.equal(spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' }).status, 2, args.join(' '));
   }
+});
+
+test('a path in the skip list is not read, in any case, until every path is asked for', () => {
+  const files = { 'Notes.md': COMPANY_EMAIL + '\n', 'private/readme.md': COMPANY_EMAIL + '\n', 'public.md': COMPANY_EMAIL + '\n' };
+  const skip = '# left out\nnotes.md\nPrivate/\n';
+  const run = check(files, { skip });
+  assert.equal(failuresOf(run, ADDRESSES).length, 1);
+  const root = cleanTree(files);
+  const everything = runChecks({ root, configRoot: configFolder({ skip }), scanEverything: true });
+  assert.equal(failuresOf(everything, ADDRESSES).length, 3);
+});
+
+test('a display name other than the product name fails', () => {
+  const json = { name: 'com.maxymum.mcp', version: '1.0.0', displayName: 'Something Else', description: 'A server.', unity: '6000.0', unityRelease: '85f2' };
+  const run = check({ 'com.maxymum.mcp/package.json': JSON.stringify(json) });
+  assert.equal(failuresOf(run, 'package.json shape').length, 1);
+});
+
+test('a check added by the caller runs, and so do the exceptions it brings', () => {
+  const { toolkit } = require('./hygiene');
+  const extension = {
+    exceptions: () => [{ source: 'extra', file: 'x.txt', check: 'extra', text: 'ok', used: false }],
+    checks: [['an extra check', () => toolkit.fail('extra', 'found')]],
+  };
+  const run = runChecks({ root: cleanTree(), configRoot: configFolder(), extension });
+  assert.equal(failuresOf(run, 'an extra check').length, 1);
+  assert.equal(failuresOf(run, 'every exception is used').length, 1);
 });

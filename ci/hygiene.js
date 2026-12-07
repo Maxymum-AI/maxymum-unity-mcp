@@ -5,17 +5,15 @@
 
 /*
  * Repo hygiene checks that need neither Unity nor an editor seat, so CI can run them
- * on every push. They are also the release gate for the public tree.
+ * on every push.
  *
- *   node ci/hygiene.js                    checks this repository, as CI does
- *   node ci/hygiene.js --release <tree>   checks a built public tree before it is pushed
+ *   node ci/hygiene.js    checks this repository, as CI does
  *
  * Exits 1 when any check fails and prints every failure; exits 2 on a usage error.
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { spawnSync } = require('child_process');
 const headerRules = require('./license-headers');
 
 const REPO = path.resolve(__dirname, '..');
@@ -24,23 +22,21 @@ const PRODUCT_NAME = 'Maxymum Unity MCP';
 const SEP = path.sep;
 const BS = String.fromCharCode(92);
 
-// Paths that hold internal notes or the internal patterns themselves. The public tree
-// must never contain them, and the content checks skip them in this repository.
-// Compared without case, because Windows and macOS file systems ignore it.
-const NEVER_SHIP = ['.claude/', 'releasing.md', 'ci/internal-terms.txt', PACKAGE + '/documentation~/'];
-const INTERNAL_TERMS = 'ci/internal-terms.txt';
+// Paths the content checks leave out, one per line, a trailing "/" for a folder, compared
+// without case because Windows and macOS file systems ignore it. The file is optional.
+const SKIPPED_PATHS = 'ci/hygiene-skip.txt';
 const PUBLIC_EXCEPTIONS = 'ci/hygiene-allow.txt';
 
 // The only binary files that may ship. Anything else holding a NUL byte fails, because
 // no content check can read it: UTF-16 text, archives and debug symbols included.
-// The element a Unity licence file holds, spelled in parts so this file passes, as is
+// The element a Unity license file holds, spelled in parts so this file passes, as is
 // and base64-encoded at each of the three byte alignments, since CI secrets carry the
 // file that way.
-const UNITY_LICENCE_MARK = '<Developer' + 'Data';
-const UNITY_LICENCE_MARKS = [UNITY_LICENCE_MARK, ...[0, 1, 2].map((offset) => {
-  const encoded = Buffer.from('x'.repeat(offset) + UNITY_LICENCE_MARK).toString('base64');
+const UNITY_LICENSE_MARK = '<Developer' + 'Data';
+const UNITY_LICENSE_MARKS = [UNITY_LICENSE_MARK, ...[0, 1, 2].map((offset) => {
+  const encoded = Buffer.from('x'.repeat(offset) + UNITY_LICENSE_MARK).toString('base64');
   // Drop the characters that depend on the bytes around the mark.
-  return encoded.slice(Math.ceil(offset * 4 / 3) + 1, Math.floor((offset + UNITY_LICENCE_MARK.length) * 4 / 3) - 1);
+  return encoded.slice(Math.ceil(offset * 4 / 3) + 1, Math.floor((offset + UNITY_LICENSE_MARK.length) * 4 / 3) - 1);
 })];
 // The paths gitleaks 8.30.1 leaves out of its scan by default, from the [allowlist] in its
 // config/gitleaks.toml, less images and fonts, which this script reads itself. A file on
@@ -90,14 +86,19 @@ function walk(dir, onFile, onDir) {
 
 const rel = (p) => path.relative(ctx.root, p).split(SEP).join('/');
 
-function isNeverShip(file) {
+function isSkipped(file) {
   const normalised = file.split(BS).join('/').toLowerCase();
-  return NEVER_SHIP.some((entry) => (entry.endsWith('/') ? normalised.startsWith(entry) : normalised === entry));
+  return ctx.skipped.some((entry) => (entry.endsWith('/') ? normalised.startsWith(entry) : normalised === entry));
 }
 
-// The paths the content checks look at: all of them in a release tree, and in this
-// repository all but the internal-only ones.
-const scannedPaths = () => ctx.files.filter((file) => ctx.release || !isNeverShip(file));
+// The paths the content checks look at: every file except the ones ci/hygiene-skip.txt names.
+const scannedPaths = () => ctx.files.filter((file) => !isSkipped(file));
+
+// The paths listed in ci/hygiene-skip.txt, lower-cased.
+function readSkippedPaths() {
+  const lines = readConfigLines(SKIPPED_PATHS) || [];
+  return lines.map((line) => line.trim().toLowerCase()).filter((line) => line && !line.startsWith('#'));
+}
 
 const isRegularFile = (file) => fs.lstatSync(path.join(ctx.root, file)).isFile();
 
@@ -247,6 +248,7 @@ function checkPackageJson() {
     if (!json[key]) fail('package-json', 'missing required field: ' + key);
   }
   if (json.name !== PACKAGE) fail('package-json', 'unexpected name: ' + json.name);
+  if (json.displayName && json.displayName !== PRODUCT_NAME) fail('package-json', 'displayName is "' + json.displayName + '", not "' + PRODUCT_NAME + '"');
   if (!/^\d+\.\d+\.\d+/.test(json.version || '')) fail('package-json', 'version not semver: ' + json.version);
   // Every registered sample must exist, or Package Manager shows a broken entry.
   if (json.samples !== undefined && !Array.isArray(json.samples)) { fail('package-json', 'samples is not a list'); return; }
@@ -322,18 +324,18 @@ function checkFileKinds() {
     // gitleaks reads these from the folder it scans, so one could switch the scan off.
     if (/^\.gitleaks/i.test(path.posix.basename(file))) { fail('file-kind', file + ' changes the secret scan; excuse a line with gitleaks:allow instead'); continue; }
     if (SCAN_SKIPPED_PATHS.some((skipped) => skipped.test(file))) { fail('file-kind', file + ' is a path the secret scan skips'); continue; }
-    // A Unity licence or activation file carries the seat's serial and signature.
-    if (/\.(ulf|alf)$/i.test(file)) { fail('file-kind', file + ' is a Unity licence file'); continue; }
+    // A Unity license or activation file carries the seat's serial and signature.
+    if (/\.(ulf|alf)$/i.test(file)) { fail('file-kind', file + ' is a Unity license file'); continue; }
     if (isAllowedBinary(file)) continue;
     const buf = fs.readFileSync(path.join(ctx.root, file));
     if (buf.includes(0)) fail('file-kind', file + ' holds a NUL byte: a binary of a type that may not ship (see ALLOWED_BINARY), or text not saved as UTF-8');
-    else if (UNITY_LICENCE_MARKS.some((mark) => buf.includes(mark))) fail('file-kind', file + ' holds Unity licence data');
+    else if (UNITY_LICENSE_MARKS.some((mark) => buf.includes(mark))) fail('file-kind', file + ' holds Unity license data');
   }
 }
 
 // ── 10. git archive exports every file ────────────────────────────────────────
-// RELEASING.md exports the public clone with git archive, which leaves out any path a
-// .gitattributes marks export-ignore. Such a path would ship without being checked.
+// git archive leaves out any path a .gitattributes marks export-ignore, so an archive of
+// this repository would hold files these checks never read.
 function checkArchiveAttributes() {
   for (const { file, lines } of textFiles()) {
     if (path.posix.basename(file) !== '.gitattributes') continue;
@@ -358,21 +360,6 @@ function parsePublicExceptions(lines) {
       return;
     }
     out.push({ source: PUBLIC_EXCEPTIONS + ':' + (k + 1), file: parts[0], check: parts[1], text: parts[2], used: false });
-  });
-  return out;
-}
-
-function parsePrivateExceptions(lines) {
-  const out = [];
-  lines.forEach((line, k) => {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith('!')) return;
-    const parts = trimmed.slice(1).split('|').map((part) => part.trim());
-    if (parts.length !== 3 || parts.some((part) => !part)) {
-      fail('exceptions', INTERNAL_TERMS + ':' + (k + 1) + ' is not "!path | text | reason"');
-      return;
-    }
-    out.push({ source: INTERNAL_TERMS + ':' + (k + 1), file: parts[0], check: 'internal-names', text: parts[1], used: false });
   });
   return out;
 }
@@ -596,107 +583,6 @@ function checkSecrets() {
   scan('secret', secretPatterns(), { decode: decodeEscapes });
 }
 
-// ── 13. no internal names ─────────────────────────────────────────────────────
-// The names live in ci/internal-terms.txt, which never ships, because publishing them
-// would publish the names they guard. Its "!path | text | reason" lines excuse a hit
-// for the same reason. The public repository has no such file and skips this check.
-function loadInternalTerms(lines) {
-  const patterns = [];
-  lines.forEach((line, k) => {
-    const term = line.trim();
-    if (!term || term.startsWith('#') || term.startsWith('!')) return;
-    // "name   # note" would compile, and then never match.
-    if (/\s#/.test(term)) { fail('internal-names', INTERNAL_TERMS + ':' + (k + 1) + ' holds a comment after the pattern; put it on its own line'); return; }
-    let regex;
-    try { regex = new RegExp(term, 'gi'); }
-    catch (e) { fail('internal-names', INTERNAL_TERMS + ':' + (k + 1) + ' is not a valid pattern: ' + e.message); return; }
-    if (new RegExp(term, 'i').test('')) { fail('internal-names', INTERNAL_TERMS + ':' + (k + 1) + ' matches empty text'); return; }
-    patterns.push({ name: 'internal name', regex });
-  });
-  return patterns;
-}
-
-function checkInternalNames() {
-  const lines = readConfigLines(INTERNAL_TERMS);
-  const patterns = loadInternalTerms(lines || []);
-  if (!patterns.length) {
-    const internalRepository = ctx.files.some(isNeverShip);
-    if (ctx.release || internalRepository) fail('internal-names', INTERNAL_TERMS + ' is missing or holds no pattern');
-    else ctx.notes.push('internal names skipped: no ' + INTERNAL_TERMS + ' here');
-    return;
-  }
-  scan('internal-names', patterns, { wholeExceptionsFile: true, decode: decodeEscapes });
-}
-
-// ── 14. the chosen product name throughout ───────────────────────────────────
-// The retired name is spelled in parts, so this file does not match itself.
-// - Joined and starting with a capital, it is caught inside longer names, acronyms
-//   included: "GetAny…", "IAny…Tool", "MCPAny…Server", "…Bridge.cs", all capitals. Not
-//   where a lower-case letter carries the word on ("…pad", "…play", "…r"), not before
-//   "Object", and not as the tail of "COMPANY" or "MANY".
-// - Starting lower-case at the start of a word or after an escape such as "\n", it is
-//   caught all lower-case, joined to more ("__any…verify", "any…mcp"), unless a word
-//   carries it on ("…pad", "…play", "…object"); and as lower-case "any" joined to "Game"
-//   standing alone. With a capital after it ("anyGameObject", "anyGameView") it reads as
-//   "any" plus a Unity name and passes.
-// - Spaced, only as the old product name followed by "MCP", since "Any Game" is a
-//   heading people write.
-const RETIRED = ['Any', 'Game'];
-// Case is spelled out letter by letter, so the look-behind can still tell "I" from "m".
-const anyCase = (word) => word.split('').map((c) => '[' + c.toUpperCase() + c.toLowerCase() + ']').join('');
-const WORD_START = '(?<=^|[^A-Za-z]|' + BS + BS + '[nrt])';
-const RETIRED_LOWER = RETIRED[0].toLowerCase() + '[_-]?' + RETIRED[1].toLowerCase();
-const RETIRED_NAMES = [
-  new RegExp('(?<!COMP|M)A' + anyCase(RETIRED[0]).slice(4) + '[_-]?' + anyCase(RETIRED[1]) + '(?![a-z]|[Oo]bject|OBJECT)', 'g'),
-  new RegExp(WORD_START + RETIRED_LOWER + '(?!pad|play|object|s?(?![a-z]))(?=[a-z])', 'g'),
-  new RegExp(WORD_START + RETIRED_LOWER + 's?(?![a-z])', 'g'),
-  new RegExp(WORD_START + RETIRED[0].toLowerCase() + RETIRED[1] + '(?![A-Za-z])', 'g'),
-  new RegExp('\\b(' + RETIRED.join(' ') + '|' + RETIRED.join(' ').toUpperCase() + ')\\s+MCP\\b', 'g'),
-];
-
-function checkProductName() {
-  try {
-    const json = JSON.parse(fs.readFileSync(path.join(ctx.pkg, 'package.json'), 'utf8'));
-    if (json.displayName !== PRODUCT_NAME) fail('product-name', 'package.json displayName is "' + json.displayName + '", not "' + PRODUCT_NAME + '"');
-  } catch { /* checkPackageJson reports that */ }
-  scan('product-name', RETIRED_NAMES.map((regex) => ({ name: 'retired name', regex })));
-}
-
-// ── release mode: checks that only make sense on the built public tree ────────
-function checkNoGitHistory() {
-  (function walkAll(dir) {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (/^\.git(modules)?$/i.test(e.name)) { fail('git-history', rel(p)); continue; }
-      if (e.isDirectory()) walkAll(p);
-    }
-  })(ctx.root);
-}
-
-function checkNeverShipAbsent() {
-  for (const file of ctx.files) if (isNeverShip(file)) fail('never-ship', file);
-}
-
-function checkRootLicence() {
-  const rootCopy = path.join(ctx.root, 'LICENSE.md');
-  const packageCopy = path.join(ctx.pkg, 'LICENSE.md');
-  if (!fs.existsSync(rootCopy)) { fail('licence-file', 'LICENSE.md is missing at the tree root'); return; }
-  if (!fs.existsSync(packageCopy)) { fail('licence-file', PACKAGE + '/LICENSE.md is missing'); return; }
-  if (!fs.readFileSync(rootCopy).equals(fs.readFileSync(packageCopy))) fail('licence-file', 'LICENSE.md differs from ' + PACKAGE + '/LICENSE.md');
-}
-
-// The public repository's CI runs the tree's own copy of this script, so it has to
-// pass there too: with no internal terms, and only the exceptions that ship.
-function checkTreeOwnHygiene() {
-  const own = path.join(ctx.root, 'ci', 'hygiene.js');
-  if (!fs.existsSync(own)) { fail('tree-hygiene', 'ci/hygiene.js is missing from the tree'); return; }
-  const run = spawnSync(process.execPath, [own], { cwd: ctx.root, encoding: 'utf8', timeout: 10 * 60 * 1000 });
-  if (run.status === 0) return;
-  const output = ((run.stdout || '') + (run.stderr || '')).split(/\r?\n/).filter((line) => line.trim() && !line.startsWith('PASS'));
-  fail('tree-hygiene', 'the tree\'s own ci/hygiene.js fails' + (run.error ? ' (' + run.error.message + ')' : '') + ':\n    '
-    + output.slice(0, 20).join('\n    ') + (output.length > 20 ? '\n    ... and ' + (output.length - 20) + ' more lines' : ''));
-}
-
 // ── run ───────────────────────────────────────────────────────────────────────
 const CHECKS = [
   ['line endings', checkLineEndings],
@@ -704,29 +590,22 @@ const CHECKS = [
   ['tab indentation', checkNoTabIndent],
   ['Unity .meta coverage', checkMetaCoverage],
   ['package.json shape', checkPackageJson],
-  ['licence header on every source file', checkLicenseHeaders],
+  ['license header on every source file', checkLicenseHeaders],
   ['no NUL bytes', checkNoNulBytes],
   ['the README installs the current version', checkReadmePin],
   ['only text files and allowed binaries', checkFileKinds],
   ['git archive exports every file', checkArchiveAttributes],
   ['no internal hostnames or addresses', checkInternalAddresses],
   ['no secrets the secret scanner misses', checkSecrets],
-  ['no internal names', checkInternalNames],
-  ['the chosen product name throughout', checkProductName],
-];
-
-const RELEASE_CHECKS = [
-  ['no git history', checkNoGitHistory],
-  ['no internal-only files', checkNeverShipAbsent],
-  ['LICENSE.md at the root', checkRootLicence],
-  ['the tree passes its own hygiene check', checkTreeOwnHygiene],
 ];
 
 // Runs every check on root and returns what each found. configRoot holds the header
-// template, the internal terms and the exceptions; it is this repository unless a
-// test passes another.
-function runChecks({ root = REPO, configRoot = REPO, release = false } = {}) {
-  ctx = { root, configRoot, release, pkg: path.join(root, PACKAGE), files: headerRules.listFiles(root), notes: [] };
+// template, the skip list and the exceptions; it is this repository unless a test passes
+// another. A caller can add checks, and exceptions for them, through extension, and can
+// read every path with scanEverything.
+function runChecks({ root = REPO, configRoot = REPO, scanEverything = false, extension = {} } = {}) {
+  ctx = { root, configRoot, pkg: path.join(root, PACKAGE), files: headerRules.listFiles(root), notes: [], skipped: [] };
+  if (!scanEverything) ctx.skipped = readSkippedPaths();
   failures = [];
   const results = [];
   const run = (label, check) => {
@@ -737,31 +616,18 @@ function runChecks({ root = REPO, configRoot = REPO, release = false } = {}) {
   run('exceptions are well formed', () => {
     ctx.exceptions = [
       ...parsePublicExceptions(readConfigLines(PUBLIC_EXCEPTIONS) || []),
-      ...parsePrivateExceptions(readConfigLines(INTERNAL_TERMS) || []),
+      ...(extension.exceptions ? extension.exceptions() : []),
     ];
   });
-  for (const [label, check] of release ? [...CHECKS, ...RELEASE_CHECKS] : CHECKS) run(label, check);
+  for (const [label, check] of [...CHECKS, ...(extension.checks || [])]) run(label, check);
   run('every exception is used', checkExceptionsUsed);
   return { results, notes: ctx.notes };
 }
 
-const USAGE = 'usage: node ci/hygiene.js [--release <tree>]';
+const USAGE = 'usage: node ci/hygiene.js';
 
-function parseArgs(args) {
-  if (args.length === 0) return { root: REPO, release: false };
-  if (args.length === 2 && args[0] === '--release') return { root: path.resolve(args[1]), release: true };
-  return null;
-}
-
-function main(args) {
-  const options = parseArgs(args);
-  if (!options) { console.error(USAGE); return 2; }
-  if (!fs.existsSync(options.root) || !fs.statSync(options.root).isDirectory()) {
-    console.error('not a folder: ' + options.root + '\n' + USAGE);
-    return 2;
-  }
-  console.log('Checking ' + options.root + (options.release ? ' as a release tree' : '') + '\n');
-  const { results, notes } = runChecks(options);
+// Prints one run and returns the exit code: 1 when any check failed, else 0.
+function report({ results, notes }) {
   for (const { label, failures: found } of results) {
     console.log((found.length ? 'FAIL  ' : 'PASS  ') + label + (found.length ? '  (' + found.length + ')' : ''));
   }
@@ -778,6 +644,23 @@ function main(args) {
   return 0;
 }
 
-module.exports = { runChecks, NEVER_SHIP };
+function main(args) {
+  if (args.length !== 0) { console.error(USAGE); return 2; }
+  console.log('Checking ' + REPO + '\n');
+  return report(runChecks());
+}
+
+// What a caller that adds checks needs to read and report.
+const toolkit = {
+  fail,
+  scan,
+  decodeEscapes,
+  readConfigLines,
+  isSkipped,
+  context: () => ctx,
+  report,
+};
+
+module.exports = { runChecks, toolkit };
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
