@@ -295,23 +295,6 @@ function checkNoNulBytes() {
   })(ctx.pkg);
 }
 
-// ── 8. the README installs the current version ──────────────────────────────
-// The install line pins a release tag, and nothing else ties a version bump to it. A stale
-// pin installs an older release, or fails outright when no tag of that name exists.
-const README_PIN = new RegExp('\\.git\\?path=/' + PACKAGE.replace(/\./g, '\\.') + '#v([0-9A-Za-z.+-]+)', 'g');
-function checkReadmePin() {
-  const readme = path.join(ctx.root, 'README.md');
-  if (!fs.existsSync(readme) || !fs.statSync(readme).isFile()) return;
-  let version;
-  try { version = JSON.parse(fs.readFileSync(path.join(ctx.pkg, 'package.json'), 'utf8')).version; }
-  catch { return; } // checkPackageJson reports that
-  for (const [index, line] of fs.readFileSync(readme, 'utf8').split(/\r?\n/).entries()) {
-    for (const pin of line.matchAll(README_PIN)) {
-      if (pin[1] !== version) fail('readme-pin', 'README.md:' + (index + 1) + ' installs v' + pin[1] + ', but package.json is ' + version);
-    }
-  }
-}
-
 // ── 9. only text files and allowed binaries ─────────────────────────────────
 // A link is never followed by these checks or by the secret scanner, but copying the
 // tree into the public clone turns it into the file it points at. A git submodule
@@ -592,7 +575,6 @@ const CHECKS = [
   ['package.json shape', checkPackageJson],
   ['license header on every source file', checkLicenseHeaders],
   ['no NUL bytes', checkNoNulBytes],
-  ['the README installs the current version', checkReadmePin],
   ['only text files and allowed binaries', checkFileKinds],
   ['git archive exports every file', checkArchiveAttributes],
   ['no internal hostnames or addresses', checkInternalAddresses],

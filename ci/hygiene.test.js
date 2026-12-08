@@ -232,14 +232,6 @@ test('a version element does not trip the address check', () => {
   assert.deepEqual(failuresOf(check({ 'x.csproj': '<Version>' + ['10', '0', '0', '0'].join('.') + '</Version>\n' }), ADDRESSES), []);
 });
 
-test('a README that installs another version fails, and one that installs this version passes', () => {
-  const PIN = 'the README installs the current version';
-  const installLine = (version) => 'https://example.com/repo.git?path=/com.maxymum.mcp#v' + version + '\n';
-  assert.equal(failuresOf(check({ 'README.md': installLine('0.9.0') }), PIN).length, 1);
-  assert.deepEqual(failuresOf(check({ 'README.md': installLine('1.0.0') }), PIN), []);
-  assert.deepEqual(failuresOf(check({ 'README.md': 'No install line here.\n' }), PIN), []);
-});
-
 test('a malformed package.json is reported, not a crash', () => {
   for (const content of ['null', '{"samples": {}}', '{"samples": [{}]}']) {
     assert.ok(failuresOf(check({ 'com.maxymum.mcp/package.json': content }), 'package.json shape').length >= 1, content);

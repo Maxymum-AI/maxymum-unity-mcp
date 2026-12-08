@@ -112,4 +112,19 @@ namespace Maxymum.Mcp.Editor.Unity
         }
     }
 }
+#else
+using System;
+
+namespace Maxymum.Mcp.Editor.Unity
+{
+    /// <summary>Stands in for the listener in a project without the Test Framework, where no test run can start or end.</summary>
+    internal static class TestRunListener
+    {
+        internal static bool RunInProgress => false;
+
+        internal static event Action RunEnded { add { } remove { } }
+
+        internal static void NoteRunEnded() { }
+    }
+}
 #endif
